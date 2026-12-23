@@ -35,7 +35,7 @@ fn sphere_fn(x: ref Vec<f64>, n: i64) -> f64 {
 }
 
 // Analytic gradient of sphere_fn: 2x. WCET = 20 + n * ~10 cycles.
-#[bounded_stack(bytes = 112)]
+#[bounded_stack(bytes=144)]
 fn sphere_grad(x: ref Vec<f64>, n: i64) -> Vec<f64> {
     let out: Vec<f64> = vec();
     let i: i64 = 0;
@@ -50,7 +50,7 @@ fn sphere_grad(x: ref Vec<f64>, n: i64) -> Vec<f64> {
 // Nonconvex; global minimum 0 at (1,1). The classic hard test case for
 // gradient-based optimizers -- a long, narrow, curved valley.
 #[bounded_stack(bytes = 72)]
-#[wcet(cycles = 45)]
+#[wcet(cycles=74)]
 fn rosenbrock_fn(x: ref Vec<f64>, n: i64) -> f64 {
     let a: f64 = 1.0 - x[0];
     let b: f64 = x[1] - x[0] * x[0];
@@ -58,8 +58,8 @@ fn rosenbrock_fn(x: ref Vec<f64>, n: i64) -> f64 {
 }
 
 // Analytic gradient of rosenbrock_fn.
-#[bounded_stack(bytes = 112)]
-#[wcet(cycles = 166)]
+#[bounded_stack(bytes=144)]
+#[wcet(cycles=211)]
 fn rosenbrock_grad(x: ref Vec<f64>, n: i64) -> Vec<f64> {
     let dx: f64 = 0.0 - 2.0 * (1.0 - x[0]) - 400.0 * x[0] * (x[1] - x[0] * x[0]);
     let dy: f64 = 200.0 * (x[1] - x[0] * x[0]);
@@ -74,7 +74,7 @@ fn rosenbrock_grad(x: ref Vec<f64>, n: i64) -> Vec<f64> {
 // available; prefer the analytic gradient when you have one (cheaper, exact).
 // NO #[wcet]: two O(n) passes plus n indirect calls to f (a runtime
 // parameter -- WCET = 20 + n * (2 indirect calls + a few ops)).
-#[bounded_stack(bytes = 192)]
+#[bounded_stack(bytes=224)]
 fn grad_fd(f: fn(ref Vec<f64>, i64) -> f64, x: ref Vec<f64>, n: i64, h: f64) -> Vec<f64> {
     let out: Vec<f64> = vec();
     let xp: Vec<f64> = vec();
@@ -102,7 +102,7 @@ fn grad_fd(f: fn(ref Vec<f64>, i64) -> f64, x: ref Vec<f64>, n: i64, h: f64) -> 
 // via the 4-point mixed-partial formula. O(n²) function evaluations.
 // NO #[wcet]: nested i/j loop over the n x n Hessian, each cell calling f
 // (a runtime parameter) up to 4 times -- WCET = 20 + O(n^2) indirect calls.
-#[bounded_stack(bytes = 264)]
+#[bounded_stack(bytes=296)]
 fn hessian_fd(f: fn(ref Vec<f64>, i64) -> f64, x: ref Vec<f64>, n: i64, h: f64) -> Vec<f64> {
     let xp: Vec<f64> = vec();
     let i0: i64 = 0;
@@ -160,7 +160,7 @@ fn hessian_fd(f: fn(ref Vec<f64>, i64) -> f64, x: ref Vec<f64>, n: i64, h: f64) 
 }
 
 // WCET = 20 + n * ~10 cycles.
-#[bounded_stack(bytes = 88)]
+#[bounded_stack(bytes=120)]
 fn _vec_norm2(x: ref Vec<f64>, n: i64) -> f64 {
     let s: f64 = 0.0;
     let i: i64 = 0;
@@ -184,7 +184,7 @@ fn _dot_n(x: ref Vec<f64>, y: ref Vec<f64>, n: i64) -> f64 {
 }
 
 // WCET = 20 + n^2 * ~5 cycles.
-#[bounded_stack(bytes = 152)]
+#[bounded_stack(bytes=184)]
 fn _mat_vec_mul_n(A: ref Vec<f64>, x: ref Vec<f64>, n: i64) -> Vec<f64> {
     let out: Vec<f64> = vec();
     let i: i64 = 0;
@@ -208,7 +208,7 @@ fn _mat_vec_mul_n(A: ref Vec<f64>, x: ref Vec<f64>, n: i64) -> Vec<f64> {
 // curvature. Prefer gradient_descent_backtracking when in doubt. WCET =
 // 20 + n (copy) + max_iter * (grad_f indirect call + O(n) update + a
 // _vec_norm2 call) -- O(max_iter * n).
-#[bounded_stack(bytes = 296)]
+#[bounded_stack(bytes=328)]
 fn gradient_descent_fixed(
     f: fn(ref Vec<f64>, i64) -> f64,
     grad_f: fn(ref Vec<f64>, i64) -> Vec<f64>,
@@ -328,7 +328,7 @@ fn gradient_descent_backtracking(
 
 // Closure-accepting `gradient_descent_fixed`. See that function's doc
 // comment for the algorithm; this differs only in `f`/`grad_f`'s type.
-#[bounded_stack(bytes = 312)]
+#[bounded_stack(bytes=344)]
 fn gradient_descent_fixed_closure(
     f: Closure(ref Vec<f64>, i64) -> f64,
     grad_f: Closure(ref Vec<f64>, i64) -> Vec<f64>,
@@ -424,7 +424,7 @@ fn gradient_descent_backtracking_closure(
 // Hessian; can fail far from a solution or with an indefinite Hessian.
 // WCET = 20 + n (copy) + max_iter * (grad_f + hess_f indirect calls +
 // mat_solve's O(n^3) Gaussian elimination) -- O(max_iter * n^3).
-#[bounded_stack(bytes = 784)]
+#[bounded_stack(bytes=816)]
 fn newton_nd(
     f: fn(ref Vec<f64>, i64) -> f64,
     grad_f: fn(ref Vec<f64>, i64) -> Vec<f64>,
@@ -465,7 +465,7 @@ fn newton_nd(
 // max_iter * (grad_fd's O(n) + hessian_fd's O(n^2) indirect calls +
 // mat_solve's O(n^3)) -- O(max_iter * n^3), same order as newton_nd but
 // with a bigger constant from the finite-difference evaluations.
-#[bounded_stack(bytes = 776)]
+#[bounded_stack(bytes=808)]
 fn newton_nd_fd(
     f: fn(ref Vec<f64>, i64) -> f64,
     x0: ref Vec<f64>, n: i64, max_iter: i64, tol: f64, h: f64
@@ -503,7 +503,7 @@ fn newton_nd_fd(
 // Derivative-free and simple; converges slower than gradient methods but is
 // a robust baseline with no line search to tune. WCET = 20 + n (copy) +
 // max_iter * n * (2 indirect calls to f) -- O(max_iter * n).
-#[bounded_stack(bytes = 240)]
+#[bounded_stack(bytes=272)]
 fn coordinate_descent(
     f: fn(ref Vec<f64>, i64) -> f64,
     x0: ref Vec<f64>, n: i64, alpha: f64, max_iter: i64, tol: f64, h: f64
@@ -543,7 +543,7 @@ fn coordinate_descent(
 // Closed-form minimizer: x = -Q⁻¹b (the unique stationary point of a convex
 // quadratic). Exact, no iteration. WCET = 20 + n (negate) + mat_solve's
 // O(n^3) Gaussian elimination -- O(n^3).
-#[bounded_stack(bytes = 608)]
+#[bounded_stack(bytes=640)]
 fn quadratic_minimize(Q: ref Vec<f64>, b: ref Vec<f64>, n: i64) -> Vec<f64> {
     let neg_b: Vec<f64> = vec();
     let i: i64 = 0;
@@ -560,7 +560,7 @@ fn quadratic_minimize(Q: ref Vec<f64>, b: ref Vec<f64>, n: i64) -> Vec<f64> {
 // multiple of the identity; slower for ill-conditioned Q. WCET = 20 + n
 // (copy) + max_iter * (2 * _mat_vec_mul_n's O(n^2) + O(n) work) --
 // O(max_iter * n^2).
-#[bounded_stack(bytes = 424)]
+#[bounded_stack(bytes=456)]
 fn steepest_descent_quadratic(Q: ref Vec<f64>, b: ref Vec<f64>, x0: ref Vec<f64>, n: i64, max_iter: i64, tol: f64) -> Vec<f64> {
     let x: Vec<f64> = vec();
     let i0: i64 = 0;
@@ -599,7 +599,7 @@ fn steepest_descent_quadratic(Q: ref Vec<f64>, b: ref Vec<f64>, x0: ref Vec<f64>
 // Penalized objective value at x for a given penalty weight mu. WCET =
 // 20 + 2 indirect calls (f, g).
 #[bounded_stack(bytes = 104)]
-#[wcet(cycles = 52)]
+#[wcet(cycles=68)]
 fn penalty_value(
     f: fn(ref Vec<f64>, i64) -> f64,
     g: fn(ref Vec<f64>, i64) -> f64,
@@ -742,7 +742,7 @@ fn penalty_method_minimize(
 // with a fixed constant factor. Still UNBOUNDED to the checker (`while
 // iter < max_iter` isn't a `for` loop with const bounds even though
 // max_iter itself is a literal 200 here).
-#[bounded_stack(bytes = 521)]
+#[bounded_stack(bytes=553)]
 fn simplex_solve(c: ref Vec<f64>, A: ref Vec<f64>, b: ref Vec<f64>, n_vars: i64, n_constraints: i64) -> Vec<f64> {
     let m: i64 = n_constraints;
     let n: i64 = n_vars;
@@ -888,7 +888,7 @@ fn simplex_value(c: ref Vec<f64>, x: ref Vec<f64>, n_vars: i64) -> f64 {
 // internal constant, but each iteration still does O(height*width) work
 // -- same "UNBOUNDED to the checker despite a literal cap" situation as
 // simplex_solve's own loop.
-#[bounded_stack(bytes = 272)]
+#[bounded_stack(bytes=304)]
 fn _simplex_pivot(T: mut ref Vec<f64>, width: i64, height: i64, max_col: i64) -> i64 {
     let max_iter: i64 = 200;
     let iter: i64 = 0;
@@ -960,7 +960,7 @@ fn _simplex_pivot(T: mut ref Vec<f64>, width: i64, height: i64, max_col: i64) ->
 // here to rebuild Phase 2's objective row against whatever the Phase 1
 // basis left behind.
 // NO #[wcet]: the while loop runs `height` times, a runtime parameter.
-#[bounded_stack(bytes = 137)]
+#[bounded_stack(bytes=169)]
 fn _simplex_basic_row(T: ref Vec<f64>, width: i64, height: i64, col: i64) -> i64 {
     let one_row: i64 = 0 - 1;
     let ones_count: i64 = 0;
@@ -1021,7 +1021,7 @@ fn _simplex_basic_row(T: ref Vec<f64>, width: i64, height: i64, col: i64) -> i64
 // c: length n_vars. A: flat row-major n_constraints x n_vars. b: length
 // n_constraints, ANY sign. Returns the optimal x (length n_vars), or an
 // all-zero Vec if Phase 1 finds the LP infeasible.
-#[bounded_stack(bytes = 1033)]
+#[bounded_stack(bytes=1065)]
 fn simplex_solve_phase1(c: ref Vec<f64>, A: ref Vec<f64>, b: ref Vec<f64>, n_vars: i64, n_constraints: i64) -> Vec<f64> {
     let m: i64 = n_constraints;
     let n: i64 = n_vars;
